@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Logo Claquette-C (même géométrie que le site et l’appli) : base en dégradé, bras rayé levé de 20° sur sa charnière. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="100dp"
+    android:height="100dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path android:pathData="M24.47 54.85A28.05 28.05 0 0 0 75.21 71.34A5.95 5.95 0 0 0 65.58 64.35A16.15 16.15 0 0 1 36.37 54.85Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="24.47" android:startY="54.85" android:endX="70.39" android:endY="67.84"
+                android:startColor="#FF7A59" android:endColor="#E8366B" />
+        </aapt:attr>
+    </path>
+    <group android:name="arm" android:rotation="-20" android:pivotX="24.59" android:pivotY="52.3">
+        <path android:pathData="M24.59 52.3A28.05 28.05 0 0 1 28.53 40.32L38.43 46.96A16.15 16.15 0 0 0 36.57 52.3ZM29.95 38.2A28.05 28.05 0 0 1 39.22 30.15L44.39 40.9A16.15 16.15 0 0 0 39.85 44.83ZM41.52 29.05A28.05 28.05 0 0 1 53.59 26.82L52.59 38.7A16.15 16.15 0 0 0 46.69 39.79ZM56.13 27.04A28.05 28.05 0 0 1 67.66 31.25L60.78 40.97A16.15 16.15 0 0 0 55.13 38.92ZM69.75 32.72A28.05 28.05 0 0 1 75.21 38.36A5.95 5.95 0 0 1 65.58 45.36A16.15 16.15 0 0 0 62.86 42.45Z" android:fillColor="#FF7A59" />
+    </group>
+</vector>

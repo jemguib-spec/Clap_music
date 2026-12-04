@@ -1,0 +1,7 @@
+{
+  "name": "clap-preview",
+  "private": true,
+  "description": "Aperçu de l'appli dans un navigateur (react-native-web), avec un faux serveur Clap : pour voir les écrans sans téléphone.",
+  "scripts": { "build": "node build.mjs", "shots": "node shots.mjs" },
+  "devDependencies": { "esbuild": "0.24.0", "react-native-web": "0.19.13", "react-dom": "18.3.1" }
+}

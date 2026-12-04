@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Images et sons appelés par leur nom depuis JavaScript : la réduction des ressources ne doit pas les retirer. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/assets_*,@drawable/node_modules_*,@drawable/src_*,@raw/*" />
