@@ -84,9 +84,6 @@ yarn-error.log
 !.yarn/sdks
 !.yarn/versions
 
-# Clé temporaire versionnée (voir signing/README.md)
-!signing/clap-release.jks
-!signing/keystore.properties
 !android/app/debug.keystore
 !builds/*.ipa
 
