@@ -59,7 +59,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - run: npm ci
       # Clé de publication : secrets GitHub, jamais dans git.
+      # Sans les secrets, l'APK est quand même produit, signé avec la clé de débogage (nom « -debug-signe »).
       - name: Clé de signature (secrets)
+        id: key
         env:
           KEYSTORE_B64: ${{ secrets.CLAP_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.CLAP_KEYSTORE_PASSWORD }}
@@ -67,23 +69,28 @@ jobs:
           KEY_PASSWORD: ${{ secrets.CLAP_KEY_PASSWORD }}
         run: |
           if [ -z "$KEYSTORE_B64" ] || [ -z "$STORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
-            echo "::error::Secrets manquants : CLAP_KEYSTORE_BASE64, CLAP_KEYSTORE_PASSWORD, CLAP_KEY_ALIAS, CLAP_KEY_PASSWORD"
-            exit 1
+            echo "::warning::Secrets CLAP_* absents : APK signé avec la clé de débogage (il ne s'installe pas par-dessus la version signée Clap)."
+            rm -f signing/clap-release.jks signing/keystore.properties
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
           mkdir -p signing
           echo "$KEYSTORE_B64" | base64 -d > signing/clap-release.jks
           umask 077
           printf 'storeFile=clap-release.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
             "$STORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > signing/keystore.properties
+          echo "signed=true" >> "$GITHUB_OUTPUT"
       - name: APK signé
         working-directory: android
         # Un seul APK, pour tous les appareils (téléphones, tablettes, télés).
         run: |
           mkdir -p ../out
           ./gradlew --no-daemon assembleRelease
-          cp app/build/outputs/apk/release/app-release.apk ../out/clap-musique.apk
+          if [ "${{ steps.key.outputs.signed }}" = true ]; then NAME=clap-musique; else NAME=clap-musique-debug-signe; fi
+          cp app/build/outputs/apk/release/app-release.apk "../out/$NAME.apk"
       - name: Vérifier la signature
         run: |
+          [ "${{ steps.key.outputs.signed }}" = true ] || { ls -l out; exit 0; }
           APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
           for f in out/*.apk; do
             "$APKSIGNER" verify --print-certs "$f" 2>&1 | tee verify.txt
@@ -104,6 +111,7 @@ jobs:
           path: out/*.apk
           retention-days: 3
       - name: Ajouter l'APK à git (dossier builds/)
+        # La version « -debug-signe » porte un autre nom : elle n'écrase pas l'APK signé Clap.
         if: startsWith(github.ref, 'refs/heads/') && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
         run: |
           git fetch origin "${GITHUB_REF_NAME}"
