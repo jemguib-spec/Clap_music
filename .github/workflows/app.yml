@@ -80,12 +80,34 @@ jobs:
           printf 'storeFile=clap-release.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
             "$STORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > signing/keystore.properties
           echo "signed=true" >> "$GITHUB_OUTPUT"
+      # Le NAS (16 Go, dont une grosse part pour le cache ZFS) ne supporte pas deux compilations Android à la fois.
+      # Verrou commun à tous les dépôts : un conteneur nommé sur le Docker de l'hôte (les noms y sont uniques).
+      - name: Attendre son tour (un seul build Android à la fois sur le serveur)
+        run: |
+          for i in $(seq 1 240); do
+            if docker create --name android-build-lock --label "owner=${GITHUB_REPOSITORY}-${GITHUB_RUN_ID}" busybox:latest true >/dev/null 2>&1; then
+              echo "Verrou pris."; exit 0
+            fi
+            created=$(docker inspect -f '{{.Created}}' android-build-lock 2>/dev/null || true)
+            if [ -n "$created" ] && [ $(( $(date +%s) - $(date -d "$created" +%s) )) -gt 5400 ]; then
+              echo "Verrou de plus de 90 min, considéré comme abandonné."; docker rm -f android-build-lock >/dev/null 2>&1 || true; continue
+            fi
+            [ $((i % 4)) = 1 ] && echo "Build Android en cours ailleurs ($(docker inspect -f '{{index .Config.Labels "owner"}}' android-build-lock 2>/dev/null)), attente…"
+            sleep 30
+          done
+          echo "::error::Toujours occupé après 2 h"; exit 1
       - name: APK signé
         working-directory: android
+        env:
+          NODE_OPTIONS: --max-old-space-size=2048
         # Un seul APK, pour tous les appareils (téléphones, tablettes, télés).
         run: |
           mkdir -p ../out
-          ./gradlew --no-daemon assembleRelease
+          # Mémoire bornée : Gradle 3 Go, 4 tâches en parallèle, compilateur Kotlin dans le même processus (pas de 2e JVM).
+          ./gradlew --no-daemon --max-workers=4 \
+            "-Dorg.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=768m -XX:+HeapDumpOnOutOfMemoryError" \
+            -Pkotlin.compiler.execution.strategy=in-process -Pkotlin.daemon.enabled=false \
+            assembleRelease
           if [ "${{ steps.key.outputs.signed }}" = true ]; then NAME=clap-musique; else NAME=clap-musique-debug-signe; fi
           cp app/build/outputs/apk/release/app-release.apk "../out/$NAME.apk"
       - name: Vérifier la signature
@@ -102,6 +124,12 @@ jobs:
       - name: Effacer la clé du serveur
         if: always()
         run: rm -f signing/clap-release.jks signing/keystore.properties
+      - name: Libérer le verrou de build
+        if: always()
+        run: |
+          if [ "$(docker inspect -f '{{index .Config.Labels "owner"}}' android-build-lock 2>/dev/null)" = "${GITHUB_REPOSITORY}-${GITHUB_RUN_ID}" ]; then
+            docker rm -f android-build-lock >/dev/null
+          fi
       # Copie téléchargeable depuis la page de l'action : facultative (le quota de stockage des artefacts peut être plein),
       # l'APK est de toute façon ajouté à git juste après.
       - uses: actions/upload-artifact@v4
